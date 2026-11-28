@@ -1,4 +1,4 @@
-import { createClient } from "npm:@insforge/sdk";
+import { createAdminClient, createClient } from "npm:@insforge/sdk";
 
 const corsHeaders = (req: Request) => ({
   "Access-Control-Allow-Origin": ["https://asistente-documental-guayas.pages.dev", "http://localhost:5174"].includes(req.headers.get("Origin") ?? "") ? req.headers.get("Origin")! : "https://asistente-documental-guayas.pages.dev",
@@ -106,9 +106,17 @@ export default async function ask(req: Request): Promise<Response> {
   if (!baseUrl) return jsonResponse({ error: "INSFORGE_BASE_URL is not configured" }, 503);
   if (!aiUrl || !aiToken) return jsonResponse({ error: "Remote inference is not configured" }, 503);
 
-  const client = createClient({ baseUrl, accessToken: token });
-  const { data: authData, error: authError } = await client.auth.getCurrentUser();
-  if (authError || !authData?.user?.id) return jsonResponse({ error: "Authentication required" }, 401);
+  const internalToken = Deno.env.get("META_RAG_ACCESS_TOKEN")?.trim();
+  const isInternalWebhook = Boolean(internalToken && token === internalToken);
+  const adminKey = Deno.env.get("INSFORGE_API_KEY")?.trim();
+  if (isInternalWebhook && !adminKey) return jsonResponse({ error: "INSFORGE_API_KEY is not configured" }, 503);
+  const client = isInternalWebhook
+    ? createAdminClient({ baseUrl, apiKey: adminKey! })
+    : createClient({ baseUrl, accessToken: token });
+  if (!isInternalWebhook) {
+    const { data: authData, error: authError } = await client.auth.getCurrentUser();
+    if (authError || !authData?.user?.id) return jsonResponse({ error: "Authentication required" }, 401);
+  }
 
   let body: { question?: unknown };
   try {
@@ -247,6 +255,17 @@ export default async function ask(req: Request): Promise<Response> {
 
     const candidateSource = namedCandidateSources.length === 1 ? namedCandidateSources[0] : null;
     let resolvedNamedSources = namedCandidateSources;
+    if (candidateSource) {
+      const { data: candidateMatches, error: candidateMatchError } = await client.database.rpc("match_documents", {
+        query_embedding: queryEmbedding,
+        match_count: 10,
+        match_threshold: 0.22,
+        source_filter: candidateSource,
+      });
+      if (!candidateMatchError && Array.isArray(candidateMatches) && candidateMatches.length) {
+        matches = candidateMatches as typeof matches;
+      }
+    }
     if (namedCandidateSources.length > 1) {
       // Resuelve la variante exacta almacenada en InsForge antes de filtrar.
       const { data: namedRows, error: namedRowsError } = await client.database
@@ -573,11 +592,12 @@ export default async function ask(req: Request): Promise<Response> {
     });
   } catch (error) {
     console.error("RAG ask failed:", error);
+    const requestId = crypto.randomUUID();
     const detail = error instanceof Error ? error.message : "Unexpected server error";
-    console.error("RAG ask detail:", detail);
+    console.error("RAG ask detail:", { requestId, detail });
     return jsonResponse({
       error: "Question answering failed",
-      detail,
+      requestId,
     }, 502);
   }
 }

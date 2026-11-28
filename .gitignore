@@ -21,6 +21,9 @@ dist
 .env.local
 .env.*.local
 .npm-cache
+.npm-cache-temp/
+security-audit-skill.tmp/
+coverage/
 
 # Private database export; never publish user conversations or document embeddings
 backup-origin.sql

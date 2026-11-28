@@ -5,25 +5,40 @@ const response = (body: unknown, status = 200, req?: Request) => new Response(JS
 
 export default async function ocrPage(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
+  if (req.method !== "POST") return response({ error: "Method not allowed" }, 405, req);
   const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   const baseUrl = Deno.env.get("INSFORGE_BASE_URL");
-  if (req.method !== "POST" || !token || !baseUrl) return response({ error: "Authentication and POST are required" }, 401, req);
+  if (!token || !baseUrl) return response({ error: "Authentication is required" }, 401, req);
+  const ocrApiKey = Deno.env.get("OCR_SPACE_API_KEY")?.trim();
+  if (!ocrApiKey) return response({ error: "OCR service is not configured" }, 503, req);
   const client = createClient({ baseUrl, accessToken: token });
   const { data: auth } = await client.auth.getCurrentUser();
   if (!auth?.user?.id) return response({ error: "Authentication required" }, 401, req);
-  const form = await req.formData();
+  let form: FormData;
+  try { form = await req.formData(); } catch { return response({ error: "Invalid multipart form" }, 400, req); }
   const file = form.get("file");
-  if (!(file instanceof File) || file.size > 1_000_000) return response({ error: "page.jpg must be a JPEG smaller than 1 MB" }, 413, req);
+  if (!(file instanceof File)) return response({ error: "page.jpg is required" }, 400, req);
+  if (file.type !== "image/jpeg") return response({ error: "page.jpg must be a JPEG" }, 415, req);
+  if (file.size > 1_000_000) return response({ error: "page.jpg must be smaller than 1 MB" }, 413, req);
   const upstream = new FormData();
   upstream.append("file", file, file.name || "page.jpg");
-  upstream.append("apikey", Deno.env.get("OCR_SPACE_API_KEY") || "helloworld");
+  upstream.append("apikey", ocrApiKey);
   upstream.append("language", "auto");
   upstream.append("OCREngine", "2");
   upstream.append("isOverlayRequired", "false");
   upstream.append("isCreateSearchablePdf", "false");
-  const resultResponse = await fetch("https://api.ocr.space/parse/image", { method: "POST", body: upstream });
-  const result = await resultResponse.json();
-  if (!resultResponse.ok || result?.IsErroredOnProcessing) return response({ error: "OCR failed" }, 502, req);
-  const text = (result?.ParsedResults ?? []).map((item: { ParsedText?: string }) => item.ParsedText || "").join("\n").replace(/\u0000/g, " ").trim();
-  return response({ text }, 200, req);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort("OCR timeout"), 25_000);
+  try {
+    const resultResponse = await fetch("https://api.ocr.space/parse/image", { method: "POST", body: upstream, signal: controller.signal });
+    const result = await resultResponse.json().catch(() => ({}));
+    if (!resultResponse.ok || result?.IsErroredOnProcessing) return response({ error: "OCR failed" }, 502, req);
+    const text = (result?.ParsedResults ?? []).map((item: { ParsedText?: string }) => item.ParsedText || "").join("\n").replace(/\u0000/g, " ").trim();
+    return response({ text }, 200, req);
+  } catch (error) {
+    console.error("OCR failed", error);
+    return response({ error: "OCR service unavailable" }, 502, req);
+  } finally {
+    clearTimeout(timer);
+  }
 }

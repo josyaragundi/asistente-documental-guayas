@@ -7,13 +7,25 @@ policies.
 ## Routes
 
 - `POST https://<project>.insforge.app/functions/ingest` with `{ "text": "...", "source": "..." }`
-- `POST https://<project>.insforge.app/functions/ingest-pdf` with multipart field `file=<PDF>`
+- `POST https://<project>.insforge.app/functions/ingest-pdf` with JSON for one page or a small page batch: `{ "document_id": "...", "source": "file.pdf", "text": "...", "page_start": 1, "page_end": 1, "chunk_index_offset": 0 }`
 - `POST https://<project>.insforge.app/functions/ask` with `{ "question": "..." }`
+- `GET|POST https://<functions-host>/meta-webhook` for WhatsApp Cloud API webhooks.
 
 Pass `Authorization: Bearer <user-access-token>` and `Content-Type: application/json`.
 The ask response contains `answer`, source labels with similarity scores, the
 retrieved chunk count, and the chat model. Ingestion returns the document ID,
 source, chunk count, and embedding model.
+
+## WhatsApp bridge
+
+`meta-webhook` verifies Meta's webhook challenge, receives text messages, sends
+the question to the deployed `ask` function, and replies through the WhatsApp
+Cloud API. Configure these server-only InsForge secrets before enabling it in
+Meta: `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID`,
+`META_RAG_ACCESS_TOKEN`, and `RAG_FUNCTIONS_URL`.
+
+The webhook URL is the deployed functions host plus `/meta-webhook`. Never put
+the Meta access token or the RAG access token in the frontend or in Git.
 
 Example requests using the deployed function host:
 
@@ -46,6 +58,8 @@ The InsForge edge-function runtime needs these server-side secrets:
 - `INSFORGE_BASE_URL`
 - `RAG_AI_URL`
 - `RAG_AI_TOKEN`
+- `OCR_SPACE_API_KEY`
+- `META_APP_SECRET` (required for signed WhatsApp webhooks)
 
 The `documents.embedding` column and `match_documents` RPC use `vector(1024)` to
 match BGE-M3. Workers AI includes 10,000 Neurons per day on the Free plan; calls

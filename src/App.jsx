@@ -159,7 +159,9 @@ export default function App() {
       offset += 1000;
       if ((result.data ?? []).length < 1000) break;
     } while (true);
-    if (!queryError) {
+    if (queryError) {
+      setError(`No se pudieron cargar los documentos: ${queryError.message}`);
+    } else {
       const grouped = new Map();
       for (const row of rows) {
         const current = grouped.get(row.source) ?? { source: row.source, chunks: 0, created_at: row.created_at };
@@ -435,10 +437,12 @@ export default function App() {
       const file = selectedFiles[index];
       setUploadProgress({ current: index + 1, total: selectedFiles.length, fileName: file.name, page: 0, pageTotal: 0 });
       setNotice(`Procesando documento ${index + 1} de ${selectedFiles.length}: ${file.name}…`);
+      let documentId = "";
       try {
-        const documentId = crypto.randomUUID();
+        documentId = crypto.randomUUID();
         let chunks = 0;
-        const pages = await extractPdfPages(file, {
+        let pages = [];
+        pages = await extractPdfPages(file, {
           onProgress: (pageNum, total) => {
             setUploadProgress((progress) => ({ ...progress, page: pageNum, pageTotal: total }));
             setNotice(`Procesando ${file.name}: página ${pageNum} de ${total}…`);

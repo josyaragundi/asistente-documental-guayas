@@ -93,5 +93,9 @@ export default async function ingestPdf(req: Request): Promise<Response> {
     const { data, error } = await client.database.from("documents").insert(rows).select("id");
     if (error) throw error;
     return json({ documentId, source, chunksInserted: data?.length ?? rows.length, pageStart, pageEnd, embeddingModel: "@cf/baai/bge-m3" }, 201, req);
-  } catch (error) { console.error("RAG ingest failed", error); return json({ error: error instanceof Error ? error.message : "Ingestion failed" }, 502, req); }
+  } catch (error) {
+    const requestId = crypto.randomUUID();
+    console.error("RAG ingest failed", { requestId, error: error instanceof Error ? error.message : error });
+    return json({ error: "Document ingestion failed", requestId }, 502, req);
+  }
 }
