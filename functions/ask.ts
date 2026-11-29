@@ -432,6 +432,21 @@ export default async function ask(req: Request): Promise<Response> {
       for (const row of bestBySource.values()) {
         if (!matches.some((match) => match.id === row.id)) matches.push(row);
       }
+
+      // En consultas transversales conservamos al menos un fragmento por
+      // cada plan. Así el modelo puede indicar "sin mención específica" en
+      // vez de omitir silenciosamente candidatos que no repiten los términos.
+      const rowsBySource = new Map<string, any[]>();
+      for (const row of globalRows ?? []) {
+        const key = sourceKey(row.source);
+        const bucket = rowsBySource.get(key) ?? [];
+        bucket.push(row);
+        rowsBySource.set(key, bucket);
+      }
+      for (const rows of rowsBySource.values()) {
+        if (!rows.length || matches.some((match) => sourceKey(match.source) === sourceKey(rows[0].source))) continue;
+        matches.push({ ...rows[0], similarity: 0.24, termScore: 0 });
+      }
     }
 
     const selectedMatches = matches
@@ -519,7 +534,7 @@ export default async function ask(req: Request): Promise<Response> {
         headers: { "Authorization": `Bearer ${aiToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           task: "chat",
-          max_tokens: 600,
+          max_tokens: globalQuestion ? 1200 : 800,
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: `CONTEXTO:\n${context}\n\nPREGUNTA:\n${question}` },
@@ -531,15 +546,21 @@ export default async function ask(req: Request): Promise<Response> {
       if (!readChatAnswer(completion)) throw new Error("Remote chat returned an empty answer");
     } catch (chatError) {
       console.error("Remote chat failed; returning grounded fallback:", chatError);
-      const fallback = selectedMatches.slice(0, 3).map((match, index) =>
-        `[${index + 1}] ${String(match.content || "").replace(/\s+/g, " ").trim().slice(0, 900)}`,
-      ).filter(Boolean).join("\n\n");
+      const fallback = selectedMatches.slice(0, globalQuestion ? 25 : 4).map((match, index) => {
+        const pages = pageCitation([match]);
+        const snippet = String(match.content || "").replace(/\s+/g, " ").trim().slice(0, 520);
+        return snippet
+          ? `- **${candidateLabel(match.source)}${pages ? ` — pág. ${pages}` : ""}:** ${snippet} [${index + 1}]`
+          : "";
+      }).filter(Boolean).join("\n");
       return jsonResponse({
-        answer: fallback ? `Evidencia recuperada de los documentos:\n\n${fallback}` : noInformation,
+        answer: fallback
+          ? `No fue posible completar la síntesis automática, pero estos son los hallazgos documentales recuperados:\n\n${fallback}`
+          : noInformation,
         sources,
         retrievedChunks: selectedMatches.length,
         model: "extractive-fallback",
-        warning: "El servicio de chat no estuvo disponible; se devolvió evidencia documental sin síntesis.",
+        warning: "El servicio de chat no estuvo disponible; se devolvió un resumen extractivo de respaldo.",
       });
     }
 
