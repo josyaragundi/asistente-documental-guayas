@@ -74,6 +74,11 @@
 :root:not([data-theme="dark"]) .voice-btn.listening { background: #e5e5e7; color: #202123; }
 :root:not([data-theme="dark"]) .chat-search { background: #ffffff; border-color: #d1d1d6; color: #202123; }
 :root:not([data-theme="dark"]) .chat-item { color: #3f4248; }
+:root:not([data-theme="dark"]) .section-label,
+:root:not([data-theme="dark"]) .empty-history,
+:root:not([data-theme="dark"]) .message-action,
+:root:not([data-theme="dark"]) .disclaimer { color: #56616c; }
+:root:not([data-theme="dark"]) .auth-notice { color: #087f63; }
 :root:not([data-theme="dark"]) .chat-item:hover { background: #dff0e9; }
 :root:not([data-theme="dark"]) .chat-item.active { background: #cfe9df; color: #174b3d; }
 :root:not([data-theme="dark"]) .profile.active { background: #e5e5e7; }
@@ -432,6 +437,7 @@ textarea {
 
 .bubble p { margin: 0 0 .75rem; white-space: pre-wrap; }
 .bubble p:last-child { margin-bottom: 0; }
+.bubble strong { color: var(--text); font-weight: 750; }
 .answer-table-wrap { max-width: 100%; overflow-x: auto; margin: .35rem 0 .9rem; border: 1px solid var(--border); border-radius: 12px; }
 .answer-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: .92rem; text-align: left; table-layout: auto; }
 .answer-table th, .answer-table td { padding: .65rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
