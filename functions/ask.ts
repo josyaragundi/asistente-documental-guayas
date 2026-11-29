@@ -89,6 +89,7 @@ function cleanGlobalAnswer(value: string): string {
     .join("\n")
     .replace(/[^.\n]*(?:consenso general|consenso amplio|todos los candidatos coinciden)[^.\n]*\.?/gi, "La evidencia recuperada muestra coincidencias puntuales entre las propuestas documentadas.")
     .replace(/[^.\n]*aunque no todas las propuestas[^.\n]*\.?/gi, "")
+    .replace(/[^.\n]*es posible que estas propuestas estén incluidas en otros puntos[^.\n]*\.?/gi, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
