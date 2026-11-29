@@ -551,7 +551,11 @@ export default async function ask(req: Request): Promise<Response> {
       console.error("Remote chat failed; returning grounded fallback:", chatError);
       const fallback = selectedMatches.slice(0, globalQuestion ? 25 : 4).map((match, index) => {
         const pages = pageCitation([match]);
-        const snippet = String(match.content || "").replace(/\s+/g, " ").trim().slice(0, 520);
+        const snippet = String(match.content || "")
+          .replace(/[◦▪]/g, "-")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 520);
         return snippet
           ? `- **${candidateLabel(match.source)}${pages ? ` — pág. ${pages}` : ""}:** ${snippet} [${index + 1}]`
           : "";
