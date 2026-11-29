@@ -32,6 +32,7 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     document.documentElement.classList.remove("theme-loading");
+    document.getElementById("theme-boot-screen")?.remove();
   }, [theme, themeReady]);
 
   useEffect(() => {
