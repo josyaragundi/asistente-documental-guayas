@@ -6,8 +6,9 @@
   --composer: #ffffff;
   --border: #d8d8dc;
   --text: #202123;
-  --muted: #5f6368;
-  --dim: #767b85;
+  --muted: #4b5563;
+  --dim: #626b76;
+  --surface-strong: #e8eeeb;
   --user-bubble: #dff3eb;
   --accent: #10a37f;
   --radius: 22px;
@@ -24,7 +25,7 @@
   }
 }
 
-:root[data-theme="dark"] { --bg:#212121; --sidebar:#171717; --sidebar-hover:#212121; --main:#212121; --composer:#303030; --border:#3e3e3e; --text:#ececec; --muted:#b4b4b4; --dim:#8f8f8f; --user-bubble:#2f2f2f; }
+:root[data-theme="dark"] { --bg:#212121; --sidebar:#171717; --sidebar-hover:#212121; --main:#212121; --composer:#303030; --border:#3e3e3e; --text:#f1f3f5; --muted:#c1c7cd; --dim:#a8b0b8; --surface-strong:#3a3f43; --user-bubble:#2f2f2f; }
 :root[data-theme="dark"] .chat-search { background:#242424; border-color:#454545; color:#ececec; }
 :root[data-theme="dark"] .chat-item { color:#d9d9d9; }
 :root[data-theme="dark"] .chat-item.active,
@@ -604,6 +605,14 @@ textarea {
 :root:not([data-theme="dark"]) .admin-toolbar { background: #ffffff; box-shadow: 0 10px 30px rgba(33, 60, 52, .05); }
 :root:not([data-theme="dark"]) .admin-summary { background: #f1faf6; border-color: #cde8dc; }
 :root:not([data-theme="dark"]) .admin-documents-card { box-shadow: 0 18px 45px rgba(33, 60, 52, .07); }
+:root:not([data-theme="dark"]) .admin-kicker { color: #087f63; }
+:root:not([data-theme="dark"]) .admin-status.error,
+:root:not([data-theme="dark"]) .voice-error { color: #b42318; }
+:root:not([data-theme="dark"]) .upload-progress-heading strong { color: #087f63; }
+:root:not([data-theme="dark"]) .upload-progress-bar { background: #087f63; }
+:root[data-theme="dark"] .admin-kicker { color: #8de0c5; }
+:root[data-theme="dark"] .admin-status.error,
+:root[data-theme="dark"] .voice-error { color: #ff9b9b; }
 
 @media (max-width: 680px) {
   .admin-content { width: min(100% - 28px, 560px); padding: 32px 0 56px; }
