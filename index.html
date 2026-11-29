@@ -6,7 +6,11 @@
     <meta name="description" content="Asistente virtual para consultar y verificar propuestas electorales de la provincia del Guayas." />
     <meta name="theme-color" content="#f5faf8" />
     <title>Asistente Documental del Guayas</title>
-    <style>html,body,#root{min-height:100%;margin:0;background:#f7f7f8}.theme-loading, .theme-loading body, .theme-loading #root{background:#212121!important}@media (prefers-color-scheme:dark){html,body,#root{background:#212121}}</style>
+    <style>
+      html,body,#root{min-height:100%;margin:0;background:#f5faf8}
+      html.theme-loading #root{visibility:hidden}
+      html.theme-loading{background:#f5faf8}
+    </style>
     <script>document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';document.documentElement.classList.add('theme-loading')</script>
   </head>
   <body>
