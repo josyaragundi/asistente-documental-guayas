@@ -28,9 +28,10 @@ export default function App() {
   const [themeLoadedFor, setThemeLoadedFor] = useState(null);
   const [themeReady, setThemeReady] = useState(false);
   useEffect(() => {
+    if (!themeReady) return;
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
-    if (themeReady) document.documentElement.classList.remove("theme-loading");
+    document.documentElement.classList.remove("theme-loading");
   }, [theme, themeReady]);
 
   useEffect(() => {
