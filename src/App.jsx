@@ -27,6 +27,14 @@ export default function App() {
   const [theme, setTheme] = useState("dark");
   const [themeLoadedFor, setThemeLoadedFor] = useState(null);
   const [themeReady, setThemeReady] = useState(false);
+  const [cookieConsent, setCookieConsent] = useState(() => {
+    if (typeof document === "undefined") return null;
+    return document.cookie.match(/(?:^|; )site_cookie_consent=([^;]*)/)?.[1] || null;
+  });
+  function saveCookieConsent(value) {
+    document.cookie = `site_cookie_consent=${value}; Max-Age=31536000; Path=/; SameSite=Lax`;
+    setCookieConsent(value);
+  }
   useEffect(() => {
     if (!themeReady) return;
     document.documentElement.dataset.theme = theme;
@@ -605,6 +613,17 @@ export default function App() {
           }
         }}
       />}
+      {!cookieConsent && <aside className="cookie-banner" role="dialog" aria-label="Preferencias de cookies">
+        <div>
+          <strong>Privacidad y cookies</strong>
+          <p>Usamos cookies técnicas necesarias para mantener tu sesión y recordar preferencias básicas. No utilizamos cookies publicitarias.</p>
+          <a href="/privacidad.html" target="_blank" rel="noreferrer">Conoce cómo protegemos tus datos</a>
+        </div>
+        <div className="cookie-actions">
+          <button type="button" className="button secondary" onClick={() => saveCookieConsent("necessary")}>Solo necesarias</button>
+          <button type="button" className="button primary" onClick={() => saveCookieConsent("accepted")}>Aceptar</button>
+        </div>
+      </aside>}
     </div>
   );
 }
