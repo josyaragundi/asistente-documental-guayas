@@ -229,8 +229,11 @@ export default function ChatMain({
               <span>Hola, {displayName}</span>
               <small>¿Qué te gustaría consultar hoy?</small>
               <p className="welcome-hint">
-                Para obtener mejores resultados, menciona el candidato y el tema. Puedes preguntar por una propuesta,
-                comparar candidatos o indicar un artículo y una página.
+                Puedes preguntar de estas formas:
+                <br />• <strong>Propuesta individual:</strong> “¿Qué propone Héctor Cali sobre riego y drenaje?”
+                <br />• <strong>Comparación:</strong> “Compara a Cali y Weber sobre vialidad.”
+                <br />• <strong>Consulta global:</strong> “¿Qué propuestas de agua potable aparecen en Guayaquil y Durán?”
+                <br />• <strong>Verificación:</strong> “¿Qué dice el artículo 3 en la página 20?”
               </p>
             </div>
           </div>
