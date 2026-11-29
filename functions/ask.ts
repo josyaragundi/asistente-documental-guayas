@@ -59,6 +59,9 @@ function readChatAnswer(payload: any): string {
 
 function cleanGeneratedAnswer(value: string): string {
   const cleaned = value
+    // Normaliza viñetas provenientes de OCR/PDF para que no aparezcan como
+    // caracteres privados (por ejemplo, "") en el chat.
+    .replace(/[◦▪]/g, "-")
     .replace(/\bPLAN\s+DE\s+TRABAJO\s+2027\s*[-–]\s*2031\b/gi, "")
     .replace(/\bPREFECTURA\s+DEL\s+GUAYAS\b/gi, "")
     .replace(/(\[\d+\])(?:\s*\1)+/g, "$1")
