@@ -57,11 +57,16 @@ function readChatAnswer(payload: any): string {
   return typeof answer === "string" ? answer.trim() : "";
 }
 
+function normalizeOcrPunctuation(value: string): string {
+  return String(value)
+    .replace(/[\uF0B7\uF0A7\u25E6\u25AA\u2022]/g, "-")
+    .replace(/[\uF000-\uF8FF]/g, "")
+}
+
 function cleanGeneratedAnswer(value: string): string {
-  const cleaned = value
+  const cleaned = normalizeOcrPunctuation(value)
     // Normaliza viñetas provenientes de OCR/PDF para que no aparezcan como
     // caracteres privados (por ejemplo, "") en el chat.
-    .replace(/[◦▪]/g, "-")
     .replace(/\bPLAN\s+DE\s+TRABAJO\s+2027\s*[-–]\s*2031\b/gi, "")
     .replace(/\bPREFECTURA\s+DEL\s+GUAYAS\b/gi, "")
     .replace(/(\[\d+\])(?:\s*\1)+/g, "$1")
@@ -551,8 +556,7 @@ export default async function ask(req: Request): Promise<Response> {
       console.error("Remote chat failed; returning grounded fallback:", chatError);
       const fallback = selectedMatches.slice(0, globalQuestion ? 25 : 4).map((match, index) => {
         const pages = pageCitation([match]);
-        const snippet = String(match.content || "")
-          .replace(/[◦▪]/g, "-")
+        const snippet = normalizeOcrPunctuation(String(match.content || ""))
           .replace(/\s+/g, " ")
           .trim()
           .slice(0, 520);
