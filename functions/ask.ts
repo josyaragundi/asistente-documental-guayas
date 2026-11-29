@@ -302,6 +302,13 @@ export default async function ask(req: Request): Promise<Response> {
     }
 
     const globalQuestion = /\b(todo|todos|todas|cada|compar|diferencia|diferencias|propuestas|candidatos|candidatas|en general|global|movilidad|seguridad|agua potable|desarrollo)\b/i.test(normalizedQuestion);
+    const requestedJurisdictions = new Set<string>([
+      /\bguayaquil\b/i.test(normalizedQuestion) ? "Guayaquil__Alcaldia" : "",
+      /\bdur[aá]n\b/i.test(normalizedQuestion) ? "Duran__Alcaldia" : "",
+      /\b(prefectura|provincia|guayas)\b/i.test(normalizedQuestion) ? "Guayas__Prefectura" : "",
+    ].filter(Boolean));
+    const matchesRequestedJurisdiction = (source: string) =>
+      requestedJurisdictions.size === 0 || [...requestedJurisdictions].some((prefix) => sourceKey(source).startsWith(sourceKey(prefix)));
 
     const stopwords = new Set(["segun", "documento", "candidata", "candidato", "cual", "cuales", "como", "que", "del", "de", "la", "el", "los", "las", "una", "uno", "por", "para", "con", "sobre", "dime", "di", "quien", "aparece", "propone", "propuesta", "propuestas"]);
     const candidateNameWords = new Set(
@@ -336,6 +343,13 @@ export default async function ask(req: Request): Promise<Response> {
       } else if (row.lexicalScore >= 0.38) {
         matches.push({ id: row.id, content: row.content, source: row.source, similarity: row.lexicalScore, chunk_index: row.chunk_index, page_start: row.page_start, page_end: row.page_end });
       }
+    }
+
+    // Una consulta global puede nombrar jurisdicciones sin nombrar candidatos.
+    // Filtramos antes de armar el contexto para no mezclar Prefectura con
+    // alcaldías ni presentar candidatos fuera del alcance solicitado.
+    if (globalQuestion && namedCandidateSources.length === 0 && requestedJurisdictions.size > 0) {
+      matches = matches.filter((match) => matchesRequestedJurisdiction(match.source));
     }
 
     // En consultas globales no añadimos automáticamente el primer fragmento de
@@ -429,7 +443,7 @@ export default async function ask(req: Request): Promise<Response> {
         return normalizedTerms.reduce((score, term) => score + (content.includes(term) ? 1 : 0), 0);
       };
       const bestBySource = new Map<string, any>();
-      for (const row of globalRows ?? []) {
+      for (const row of (globalRows ?? []).filter((row) => matchesRequestedJurisdiction(String(row.source || "")))) {
         const score = scoreRow(row);
         if (score === 0) continue;
         const current = bestBySource.get(sourceKey(row.source));
@@ -445,7 +459,7 @@ export default async function ask(req: Request): Promise<Response> {
       // cada plan. Así el modelo puede indicar "sin mención específica" en
       // vez de omitir silenciosamente candidatos que no repiten los términos.
       const rowsBySource = new Map<string, any[]>();
-      for (const row of globalRows ?? []) {
+      for (const row of (globalRows ?? []).filter((row) => matchesRequestedJurisdiction(String(row.source || "")))) {
         const key = sourceKey(row.source);
         const bucket = rowsBySource.get(key) ?? [];
         bucket.push(row);
