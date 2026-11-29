@@ -41,6 +41,7 @@
 :root[data-theme="dark"] .document-row { background:#333; }
 :root[data-theme="dark"] .upload-primary { background:#f4f4f4; color:#171717; }
 :root[data-theme="dark"] .auth-card { background:#191919; border-color:#383838; }
+:root[data-theme="dark"] .auth-screen { background:#212121; }
 :root[data-theme="dark"] .auth-form input { background:#242424; border-color:#454545; color:#ececec; }
 :root[data-theme="dark"] .auth-form label { color:#d5d5d5; }
 :root[data-theme="dark"] .welcome-copy span {
