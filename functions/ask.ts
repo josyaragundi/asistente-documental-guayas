@@ -82,6 +82,17 @@ function cleanGeneratedAnswer(value: string): string {
   return normalizedTablePages || value.trim() || noInformation;
 }
 
+function cleanGlobalAnswer(value: string): string {
+  return value
+    .split("\n")
+    .filter((line) => !(line.trim().startsWith("|") && /no se menciona|sin mención específica|no hay evidencia/i.test(line)))
+    .join("\n")
+    .replace(/[^.\n]*(?:consenso general|consenso amplio|todos los candidatos coinciden)[^.\n]*\.?/gi, "La evidencia recuperada muestra coincidencias puntuales entre las propuestas documentadas.")
+    .replace(/[^.\n]*aunque no todas las propuestas[^.\n]*\.?/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 async function readRemoteJson(response: Response): Promise<any> {
   const raw = await response.text();
   try {
@@ -597,9 +608,10 @@ export default async function ask(req: Request): Promise<Response> {
         .join("\n")
         .trim()
       : candidateAnswer;
-    let answer = /^(no tengo esa información en mis documentos|no se encuentra evidencia registrada en los planes de trabajo analizados para responder con precisión a esta consulta)[.!]?$/i.test(cleanedAnswer)
+    const groundedAnswer = globalQuestion ? cleanGlobalAnswer(cleanedAnswer) : cleanedAnswer;
+    let answer = /^(no tengo esa información en mis documentos|no se encuentra evidencia registrada en los planes de trabajo analizados para responder con precisión a esta consulta)[.!]?$/i.test(groundedAnswer)
       ? noInformation
-      : cleanedAnswer || noInformation;
+      : groundedAnswer || noInformation;
     const groundingWarning = answer.toLocaleLowerCase("es");
     if (groundingWarning.includes("se puede inferir") || groundingWarning.includes("se puede deducir") || groundingWarning.includes("no se encuentra explícitamente")) {
       answer = noInformation;
