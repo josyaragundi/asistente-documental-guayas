@@ -95,6 +95,38 @@
 :root:not([data-theme="dark"]) .auth-screen { background: #f7f7f8; }
 :root:not([data-theme="dark"]) .auth-card { background: #ffffff; border-color: #d8d8dc; }
 
+/* El modo claro debe mantener contraste aunque el navegador conserve estilos
+   del tema anterior durante la hidratación. */
+:root[data-theme="light"] {
+  --main: #fbfdfc;
+  --text: #202123;
+  --muted: #4b5563;
+  --dim: #626b76;
+}
+:root[data-theme="light"] body,
+:root[data-theme="light"] #root,
+:root[data-theme="light"] .app,
+:root[data-theme="light"] .main,
+:root[data-theme="light"] .admin-page { color: #202123; background: #fbfdfc; }
+:root[data-theme="light"] .welcome-copy span {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+  font-weight: 750;
+  text-shadow: none !important;
+}
+:root[data-theme="light"] .welcome-copy small,
+:root[data-theme="light"] .admin-intro p,
+:root[data-theme="light"] .admin-card-heading small,
+:root[data-theme="light"] .admin-card-heading span,
+:root[data-theme="light"] .admin-document-row small { color: #4b5563; }
+:root[data-theme="light"] .admin-intro h1,
+:root[data-theme="light"] .admin-card-heading strong,
+:root[data-theme="light"] .admin-document-row strong { color: #111827; font-weight: 750; }
+
 * {
   box-sizing: border-box;
   margin: 0;
