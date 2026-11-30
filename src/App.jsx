@@ -616,7 +616,7 @@ export default function App() {
       {!cookieConsent && <aside className="cookie-banner" role="dialog" aria-label="Preferencias de cookies">
         <div>
           <strong>Privacidad y cookies</strong>
-          <p>Usamos cookies técnicas necesarias para mantener tu sesión y recordar preferencias básicas. No utilizamos cookies publicitarias.</p>
+          <p>Usamos cookies técnicas necesarias para iniciar sesión y recordar preferencias básicas. El asistente es público para consultas; la carga y gestión de documentos está reservada a administradores. No utilizamos cookies publicitarias.</p>
           <a href="/privacidad.html" target="_blank" rel="noreferrer">Conoce cómo protegemos tus datos</a>
         </div>
         <div className="cookie-actions">
