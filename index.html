@@ -20,8 +20,17 @@
       })();
     </script>
   </head>
-  <body>
-    <div id="theme-boot-screen" aria-hidden="true"></div>
+  <body style="background:#212121">
+    <div id="theme-boot-screen" aria-hidden="true" style="position:fixed;inset:0;z-index:99999;background:#212121"></div>
+    <script>
+      (() => {
+        const dark = document.documentElement.dataset.theme === "dark";
+        const background = dark ? "#212121" : "#fbfdfc";
+        document.body.style.backgroundColor = background;
+        const boot = document.getElementById("theme-boot-screen");
+        if (boot) boot.style.backgroundColor = background;
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
