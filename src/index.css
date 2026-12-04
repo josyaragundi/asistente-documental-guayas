@@ -156,7 +156,7 @@ body,
   background: var(--main);
 }
 
-.auth-screen::after {
+.auth-screen[aria-busy="true"]::after {
   content: "";
   width: 28px;
   height: 28px;
