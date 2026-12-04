@@ -8,6 +8,14 @@ import { extractPdfPages } from "./pdfIngestion.js";
 
 const MESSAGE_PAGE_SIZE = 50;
 
+function withTimeout(promise, milliseconds, fallback) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(fallback)), milliseconds);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -59,11 +67,15 @@ export default function App() {
     setThemeReady(false);
     document.documentElement.classList.add("theme-loading");
     async function loadUserTheme() {
-      const { data, error } = await insforge.database
-        .from("user_preferences")
-        .select("theme")
-        .eq("user_id", user.id)
-        .limit(1);
+      const { data, error } = await withTimeout(
+        insforge.database
+          .from("user_preferences")
+          .select("theme")
+          .eq("user_id", user.id)
+          .limit(1),
+        5000,
+        "La preferencia de tema tardó demasiado en responder"
+      );
       if (!mounted) return;
       if (!error) setTheme(data?.[0]?.theme === "dark" ? "dark" : "light");
       setThemeLoadedFor(user.id);
@@ -118,7 +130,11 @@ export default function App() {
         return;
       }
       try {
-        const { data, error: authError } = await insforge.auth.getCurrentUser();
+        const { data, error: authError } = await withTimeout(
+          insforge.auth.getCurrentUser(),
+          10000,
+          "La sesión tardó demasiado en responder"
+        );
         if (authError) throw authError;
         if (mounted) setUser(data?.user ?? null);
       } catch {
@@ -138,11 +154,15 @@ export default function App() {
     setLoadingChats(true);
     setError("");
     try {
-      const { data, error: queryError } = await insforge.database
-        .from("conversations")
-        .select("id, title, created_at, updated_at")
-        .order("updated_at", { ascending: false })
-        .limit(50);
+      const { data, error: queryError } = await withTimeout(
+        insforge.database
+          .from("conversations")
+          .select("id, title, created_at, updated_at")
+          .order("updated_at", { ascending: false })
+          .limit(50),
+        10000,
+        "Las conversaciones tardaron demasiado en responder"
+      );
       if (queryError) throw queryError;
       const conversations = data ?? [];
       setChats(conversations.map((chat) => ({ ...chat, messages: [] })));

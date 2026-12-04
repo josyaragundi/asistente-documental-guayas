@@ -149,6 +149,23 @@ body,
   pointer-events: none;
 }
 
+.auth-screen {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--main);
+}
+
+.auth-screen::after {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border: 3px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: chat-spin .8s linear infinite;
+}
+
 .app.sidebar-hidden { grid-template-columns: 1fr; }
 .app.sidebar-hidden .sidebar { display: none; }
 
