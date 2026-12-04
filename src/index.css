@@ -749,12 +749,13 @@ textarea {
   margin-top: 8px;
 }
 
-.site-authors {
-  margin-top: 4px;
-  color: var(--dim);
-  font-size: 11px;
-  text-align: center;
-}
+.about-dialog-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.42); }
+.about-dialog { position: relative; width: min(440px, 100%); padding: 26px; border: 1px solid var(--border); border-radius: 18px; background: var(--main); color: var(--text); box-shadow: 0 20px 70px rgba(0,0,0,.28); }
+.about-dialog h2 { margin: 4px 0 12px; font-size: 22px; }
+.about-dialog p { color: var(--muted); line-height: 1.55; }
+.about-dialog .about-authors { margin-top: 18px; color: var(--text); }
+.about-dialog a { display: inline-block; margin-top: 18px; color: var(--accent); }
+.about-close { position: absolute; top: 10px; right: 12px; border: 0; background: transparent; color: var(--muted); font-size: 24px; cursor: pointer; }
 
 .overlay {
   display: none;

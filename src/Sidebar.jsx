@@ -16,6 +16,7 @@ export default function Sidebar({
   onToggleTheme,
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [search, setSearch] = useState("");
   const displayName = user?.profile?.name || user?.name || user?.email?.split("@")[0] || "Cuenta";
   const initial = displayName.trim().charAt(0).toLocaleUpperCase("es") || "?";
@@ -63,9 +64,20 @@ export default function Sidebar({
         {profileOpen && <div className="profile-menu">
           {isAdmin && <button type="button" onClick={() => { setProfileOpen(false); onOpenDocuments(); }}>Administrar documentos</button>}
           <button type="button" onClick={onToggleTheme}>{theme === "light" ? "Cambiar a tema oscuro" : "Cambiar a tema claro"}</button>
+          <button type="button" onClick={() => { setProfileOpen(false); setAboutOpen(true); }}>Acerca del asistente</button>
           <button type="button" onClick={onSignOut}>Cerrar sesión</button>
         </div>}
       </div>
+      {aboutOpen && <div className="about-dialog-backdrop" role="presentation" onClick={() => setAboutOpen(false)}>
+        <section className="about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={(event) => event.stopPropagation()}>
+          <button className="about-close" type="button" aria-label="Cerrar" onClick={() => setAboutOpen(false)}>×</button>
+          <p className="admin-kicker">Sobre este proyecto</p>
+          <h2 id="about-title">Asistente documental del Guayas</h2>
+          <p>Herramienta académica para consultar y verificar documentalmente propuestas electorales mediante inteligencia artificial.</p>
+          <p className="about-authors"><strong>Autores</strong><br />Joselyn Valeria Aragundi Perea<br />Erick Jordan Castañeda Manzaba</p>
+          <a href="/privacidad.html">Ver privacidad y cookies</a>
+        </section>
+      </div>}
     </aside>
   );
 }
