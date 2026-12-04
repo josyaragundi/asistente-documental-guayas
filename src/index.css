@@ -749,6 +749,13 @@ textarea {
   margin-top: 8px;
 }
 
+.site-authors {
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 11px;
+  text-align: center;
+}
+
 .overlay {
   display: none;
 }

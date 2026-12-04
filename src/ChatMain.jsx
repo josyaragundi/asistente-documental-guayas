@@ -306,6 +306,9 @@ export default function ChatMain({
         <p className="disclaimer">
           Las respuestas se basan en los planes de trabajo disponibles y muestran sus fuentes.
         </p>
+        <p className="site-authors">
+          Autores: Joselyn Valeria Aragundi Perea y Erick Jordan Castañeda Manzaba
+        </p>
       </footer>
     </main>
   );
