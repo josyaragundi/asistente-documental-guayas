@@ -7,12 +7,20 @@
     <meta name="theme-color" content="#212121" />
     <title>Asistente Documental del Guayas</title>
     <style>
-      html,body,#root{min-height:100%;margin:0;background:#212121!important}
-      html.theme-loading,html.theme-loading body,html.theme-loading #root{background:#212121}
+      html,body,#root{min-height:100%;margin:0}
     </style>
-    <script>document.documentElement.dataset.theme='dark';document.documentElement.style.colorScheme='dark';document.documentElement.classList.add('theme-loading')</script>
+    <script>
+      (() => {
+        const saved = document.cookie.match(/(?:^|; )site_theme_hint=([^;]*)/)?.[1];
+        const theme = saved === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document.documentElement.style.backgroundColor = theme === "dark" ? "#212121" : "#fbfdfc";
+        document.documentElement.classList.add("theme-loading");
+      })();
+    </script>
   </head>
-  <body style="background:#212121;color:#ececec">
+  <body>
     <div id="theme-boot-screen" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

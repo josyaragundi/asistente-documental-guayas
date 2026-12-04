@@ -24,7 +24,10 @@ export default function App() {
   const [documentsOpen, setDocumentsOpen] = useState(false);
   const [deletingDocument, setDeletingDocument] = useState("");
   const [view, setView] = useState(() => localStorage.getItem("chat-view") || "chat");
-  const [theme, setTheme] = useState("dark");
+  const [theme, setTheme] = useState(() => {
+    if (typeof document === "undefined") return "light";
+    return document.cookie.match(/(?:^|; )site_theme_hint=([^;]*)/)?.[1] === "dark" ? "dark" : "light";
+  });
   const [themeLoadedFor, setThemeLoadedFor] = useState(null);
   const [themeReady, setThemeReady] = useState(false);
   const [cookieConsent, setCookieConsent] = useState(() => {
@@ -39,6 +42,8 @@ export default function App() {
     if (!themeReady) return;
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
+    document.documentElement.style.backgroundColor = theme === "dark" ? "#212121" : "#fbfdfc";
+    document.cookie = `site_theme_hint=${theme}; Max-Age=31536000; Path=/; SameSite=Lax`;
     document.documentElement.classList.remove("theme-loading");
     document.getElementById("theme-boot-screen")?.remove();
   }, [theme, themeReady]);
