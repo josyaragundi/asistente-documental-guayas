@@ -1,7 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
-import { createClient as createInsforgeClient } from "@insforge/sdk";
 
-const { VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_INSFORGE_URL, VITE_INSFORGE_ANON_KEY } = import.meta.env;
+const { VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY } = import.meta.env;
 
 function createAuthAdapter(client) {
   return {
@@ -11,6 +10,7 @@ function createAuthAdapter(client) {
     },
     signInWithPassword: (credentials) => client.auth.signInWithPassword(credentials),
     signOut: () => client.auth.signOut(),
+    onAuthStateChange: (callback) => client.auth.onAuthStateChange(callback),
     signUp: async ({ email, password, name, redirectTo }) => {
       const result = await client.auth.signUp({
         email,
@@ -49,8 +49,7 @@ const client = VITE_SUPABASE_URL && VITE_SUPABASE_ANON_KEY
   ? createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
   : null;
 
+// Cliente único de Supabase para base de datos, autenticación y funciones.
 export const insforge = client
   ? { database: client, auth: createAuthAdapter(client), functions: client.functions }
-  : VITE_INSFORGE_URL && VITE_INSFORGE_ANON_KEY
-    ? createInsforgeClient({ baseUrl: VITE_INSFORGE_URL, anonKey: VITE_INSFORGE_ANON_KEY })
-    : null;
+  : null;

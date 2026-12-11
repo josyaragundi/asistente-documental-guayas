@@ -19,6 +19,12 @@ function withTimeout(promise, milliseconds, fallback) {
 export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [passwordRecovery, setPasswordRecovery] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const query = new URLSearchParams(window.location.search);
+    return hash.get("type") === "recovery" || query.get("type") === "recovery";
+  });
   const [chats, setChats] = useState([]);
   const [activeId, setActiveId] = useState(() => localStorage.getItem("chat-active-id") || null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -144,8 +150,14 @@ export default function App() {
       }
     }
     restoreSession();
+    const recoveryListener = insforge?.auth?.onAuthStateChange?.((event) => {
+      if (!mounted) return;
+      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
+      if (event === "SIGNED_OUT" && passwordRecovery) setPasswordRecovery(false);
+    });
     return () => {
       mounted = false;
+      recoveryListener?.data?.subscription?.unsubscribe?.();
     };
   }, []);
 
@@ -572,10 +584,10 @@ export default function App() {
     setPrompt("");
   }
 
-  if (authLoading || (user && !themeReady)) {
+  if (authLoading || (user && !themeReady && !passwordRecovery)) {
     return <main className="auth-screen" aria-busy="true" />;
   }
-  if (!user) return <AuthScreen onAuthenticated={setUser} />;
+  if (!user || passwordRecovery) return <AuthScreen onAuthenticated={(authenticatedUser) => { setPasswordRecovery(false); setUser(authenticatedUser); }} />;
 
   return (
     <div className={`app${sidebarHidden ? " sidebar-hidden" : ""}`}>

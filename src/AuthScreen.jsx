@@ -19,10 +19,12 @@ export default function AuthScreen({ onAuthenticated }) {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const token = params.get("token");
     const status = params.get("insforge_status");
-    const type = params.get("insforge_type");
-    if (token && (type === "reset_password" || status === "ready")) {
+    const type = params.get("type");
+    const isSupabaseRecovery = hashParams.get("type") === "recovery" || type === "recovery";
+    if (isSupabaseRecovery || (token && (type === "reset_password" || status === "ready"))) {
       setResetToken(token);
       setMode("reset");
       setNotice("Elige una nueva contraseña para tu cuenta.");
@@ -35,7 +37,7 @@ export default function AuthScreen({ onAuthenticated }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (!insforge) {
-      setError("Falta configurar la URL o la clave pública de InsForge.");
+      setError("Falta configurar el servicio de autenticación.");
       return;
     }
 
@@ -56,7 +58,7 @@ export default function AuthScreen({ onAuthenticated }) {
           });
           if (resetError) throw resetError;
           setResetCodeSent(true);
-          setNotice("Revisa tu correo e ingresa el código de recuperación.");
+          setNotice("Revisa tu correo y abre el enlace para crear una nueva contraseña.");
         } else {
           const { data, error: exchangeError } = await insforge.auth.exchangeResetPasswordToken({
             email: email.trim(),
@@ -75,7 +77,8 @@ export default function AuthScreen({ onAuthenticated }) {
           otp: resetToken,
         });
         if (resetError) throw resetError;
-        window.history.replaceState({}, document.title, window.location.pathname);
+        await insforge.auth.signOut();
+        window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
         setMode("signin");
         setPassword("");
         setConfirmPassword("");
@@ -166,7 +169,7 @@ export default function AuthScreen({ onAuthenticated }) {
   }
 
   async function signInWithGoogle() {
-    if (!insforge) return setError("Falta configurar InsForge.");
+    if (!insforge) return setError("Falta configurar el servicio de autenticación.");
     setBusy(true);
     setError("");
     try {
@@ -196,7 +199,7 @@ export default function AuthScreen({ onAuthenticated }) {
         <p className="auth-subtitle">
           {verificationMethod === "code"
             ? "Escribe el código de 6 dígitos que enviamos a tu correo."
-            : mode === "forgot" ? "Te enviaremos un código de recuperación a tu correo."
+            : mode === "forgot" ? "Te enviaremos un enlace de recuperación a tu correo."
               : mode === "reset" ? "Usa al menos 8 caracteres para proteger tu cuenta."
                 : "Inicia sesión para guardar tus conversaciones."}
         </p>
@@ -217,9 +220,9 @@ export default function AuthScreen({ onAuthenticated }) {
               required
             />
           </label>
-          {verificationMethod === "code" || mode === "forgot" ? (
+          {verificationMethod === "code" ? (
             <label>
-              {mode === "forgot" ? "Código de recuperación" : "Código de verificación"}
+              Código de verificación
               <input
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -227,7 +230,7 @@ export default function AuthScreen({ onAuthenticated }) {
                 onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 minLength={6}
                 maxLength={6}
-                required={mode !== "forgot" || resetCodeSent}
+                required
               />
             </label>
           ) : mode !== "forgot" ? (
@@ -264,7 +267,7 @@ export default function AuthScreen({ onAuthenticated }) {
               : verificationMethod === "code"
                 ? "Verificar correo"
                 : mode === "forgot"
-                  ? resetCodeSent ? "Verificar código" : "Enviar código"
+                  ? "Enviar enlace de recuperación"
                   : mode === "reset"
                     ? "Guardar contraseña"
                     : mode === "signin"
@@ -295,11 +298,11 @@ export default function AuthScreen({ onAuthenticated }) {
             </button>
           </p>
         )}
-        {mode === "forgot" && (
+        {mode === "forgot" && resetCodeSent && (
           <p className="auth-switch">
-            ¿No recibiste el código?{" "}
+            ¿No recibiste el correo?{" "}
             <button type="button" onClick={() => { setOtp(""); setResetCodeSent(false); setNotice(""); setError(""); }} disabled={busy}>
-              Reenviar código
+              Reenviar enlace
             </button>
           </p>
         )}

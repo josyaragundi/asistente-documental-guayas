@@ -9,7 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@insforge/sdk": "^1.5.2",
     "@supabase/supabase-js": "^2.120.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
