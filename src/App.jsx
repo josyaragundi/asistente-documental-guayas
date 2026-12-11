@@ -485,11 +485,11 @@ export default function App() {
       setUploadProgress({ current: index + 1, total: selectedFiles.length, fileName: file.name, page: 0, pageTotal: 0 });
       setNotice(`Procesando documento ${index + 1} de ${selectedFiles.length}: ${file.name}…`);
       let documentId = "";
+      let extractedPages = [];
       try {
         documentId = crypto.randomUUID();
         let chunks = 0;
-        let pages = [];
-        pages = await extractPdfPages(file, {
+        extractedPages = await extractPdfPages(file, {
           onProgress: (pageNum, total) => {
             setUploadProgress((progress) => ({ ...progress, page: pageNum, pageTotal: total }));
             setNotice(`Procesando ${file.name}: página ${pageNum} de ${total}…`);
@@ -513,8 +513,8 @@ export default function App() {
             throw lastError || new Error(`No se pudo leer la página ${pageNum} con OCR`);
           },
         });
-        for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
-          const page = pages[pageIndex];
+        for (let pageIndex = 0; pageIndex < extractedPages.length; pageIndex += 1) {
+          const page = extractedPages[pageIndex];
           let lastError;
           for (let attempt = 0; attempt < 3; attempt += 1) {
             const { data, error } = await insforge.functions.invoke("ingest-pdf", { body: {
@@ -548,7 +548,7 @@ export default function App() {
             .eq("source", file.name)
             .limit(10000);
           const indexedPages = new Set((indexedRows ?? []).map((row) => Number(row.page_start)).filter(Number.isInteger));
-          const allPagesIndexed = pages.length > 0 && pages.every((page) => indexedPages.has(page.pageStart));
+          const allPagesIndexed = extractedPages.length > 0 && extractedPages.every((page) => indexedPages.has(page.pageStart));
           if (allPagesIndexed) {
             completed.push(`${file.name} (procesado en segundo plano)`);
             recovered = true;
