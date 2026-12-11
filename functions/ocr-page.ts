@@ -23,8 +23,8 @@ export default async function ocrPage(req: Request): Promise<Response> {
   const upstream = new FormData();
   upstream.append("file", file, file.name || "page.jpg");
   upstream.append("apikey", ocrApiKey);
-  upstream.append("language", "auto");
-  upstream.append("OCREngine", "2");
+  upstream.append("language", "spa");
+  upstream.append("OCREngine", "1");
   upstream.append("isOverlayRequired", "false");
   upstream.append("isCreateSearchablePdf", "false");
   const controller = new AbortController();
