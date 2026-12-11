@@ -9,14 +9,16 @@ function nativeText(items) {
 
 async function pageToJpeg(page) {
   // Mantiene el OCR gratuito dentro de sus límites de tiempo y memoria.
-  const viewport = page.getViewport({ scale: 1.15 });
+  // OCR.space procesa mucho más rápido imágenes pequeñas. La calidad del
+  // documento original se conserva suficiente para texto escaneado y tablas.
+  const viewport = page.getViewport({ scale: 0.9 });
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
   const context = canvas.getContext("2d", { alpha: false });
   try {
     await page.render({ canvasContext: context, viewport }).promise;
-    return await new Promise((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("No se pudo crear la imagen OCR")), "image/jpeg", 0.65));
+    return await new Promise((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("No se pudo crear la imagen OCR")), "image/jpeg", 0.5));
   } finally {
     canvas.width = 0;
     canvas.height = 0;
