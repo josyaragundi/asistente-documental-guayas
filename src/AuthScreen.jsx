@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { insforge } from "./insforge.js";
 
+const PUBLIC_APP_URL = import.meta.env.VITE_PUBLIC_APP_URL || window.location.origin;
+
 export default function AuthScreen({ onAuthenticated }) {
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
@@ -54,7 +56,7 @@ export default function AuthScreen({ onAuthenticated }) {
         if (!otp) {
           const { error: resetError } = await insforge.auth.sendResetPasswordEmail({
             email: email.trim(),
-            redirectTo: window.location.origin,
+            redirectTo: PUBLIC_APP_URL,
           });
           if (resetError) throw resetError;
           setResetCodeSent(true);
@@ -89,7 +91,7 @@ export default function AuthScreen({ onAuthenticated }) {
           email,
           password,
           name: name.trim() || undefined,
-          redirectTo: window.location.origin,
+          redirectTo: PUBLIC_APP_URL,
         });
         if (authError) throw authError;
         if (data?.accessToken) {
@@ -174,7 +176,7 @@ export default function AuthScreen({ onAuthenticated }) {
     setError("");
     try {
       const { error: oauthError } = await insforge.auth.signInWithOAuth("google", {
-        redirectTo: window.location.origin,
+        redirectTo: PUBLIC_APP_URL,
         additionalParams: { prompt: "select_account" },
       });
       if (oauthError) throw oauthError;
