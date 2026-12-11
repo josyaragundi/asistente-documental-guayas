@@ -1,4 +1,4 @@
-import { createClient } from "npm:@insforge/sdk";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const corsHeaders = (req: Request) => ({
   "Access-Control-Allow-Origin": ["https://asistente-documental-guayas.pages.dev", "http://localhost:5174"].includes(req.headers.get("Origin") ?? "") ? req.headers.get("Origin")! : "https://asistente-documental-guayas.pages.dev",
@@ -30,18 +30,18 @@ export default async function ingest(req: Request): Promise<Response> {
   const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return jsonResponse({ error: "Authentication required" }, 401);
 
-  const baseUrl = Deno.env.get("INSFORGE_BASE_URL");
+  const baseUrl = Deno.env.get("SUPABASE_URL");
   const aiUrl = Deno.env.get("RAG_AI_URL");
   const aiToken = Deno.env.get("RAG_AI_TOKEN");
-  if (!baseUrl) return jsonResponse({ error: "INSFORGE_BASE_URL is not configured" }, 503);
+  if (!baseUrl) return jsonResponse({ error: "SUPABASE_URL is not configured" }, 503);
   if (!aiUrl || !aiToken) return jsonResponse({ error: "Remote inference is not configured" }, 503);
 
-  const client = createClient({ baseUrl, accessToken: token });
-  const { data: authData, error: authError } = await client.auth.getCurrentUser();
+  const client = createClient(baseUrl!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${token}` } } });
+  const { data: authData, error: authError } = await client.auth.getUser();
   const userId = authData?.user?.id;
   if (authError || !userId) return jsonResponse({ error: "Authentication required" }, 401);
 
-  const { data: adminRecord, error: adminError } = await client.database
+  const { data: adminRecord, error: adminError } = await client
     .from("app_admins")
     .select("user_id")
     .eq("user_id", userId)
@@ -89,7 +89,7 @@ export default async function ingest(req: Request): Promise<Response> {
       embedding_model: embeddingModel,
       embedding: embeddings[index],
     }));
-    const { data, error } = await client.database
+    const { data, error } = await client
       .from("documents")
       .insert(rows)
       .select("id, source, chunk_index");

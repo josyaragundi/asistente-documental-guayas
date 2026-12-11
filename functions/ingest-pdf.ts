@@ -1,4 +1,7 @@
-import { createClient } from "npm:@insforge/sdk";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
 const corsHeaders = (req: Request) => ({
   "Access-Control-Allow-Origin": ["https://asistente-documental-guayas.pages.dev", "http://localhost:5174"].includes(req.headers.get("Origin") ?? "") ? req.headers.get("Origin")! : "https://asistente-documental-guayas.pages.dev",
@@ -11,15 +14,15 @@ export default async function ingestPdf(req: Request): Promise<Response> {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, req);
   const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return json({ error: "Authentication required" }, 401, req);
-  const baseUrl = Deno.env.get("INSFORGE_BASE_URL");
+  const baseUrl = supabaseUrl;
   const aiUrl = Deno.env.get("RAG_AI_URL");
   const aiToken = Deno.env.get("RAG_AI_TOKEN");
   if (!baseUrl || !aiUrl || !aiToken) return json({ error: "Ingestion is not configured" }, 503, req);
-  const client = createClient({ baseUrl, accessToken: token });
-  const { data: auth } = await client.auth.getCurrentUser();
+  const client = createClient(baseUrl, supabaseAnonKey, { global: { headers: { Authorization: `Bearer ${token}` } } });
+  const { data: auth } = await client.auth.getUser();
   const userId = auth?.user?.id;
   if (!userId) return json({ error: "Authentication required" }, 401, req);
-  const { data: admin } = await client.database.from("app_admins").select("user_id").eq("user_id", userId).limit(1);
+  const { data: admin } = await client.from("app_admins").select("user_id").eq("user_id", userId).limit(1);
   if (!admin?.length) return json({ error: "Administrator access required" }, 403, req);
   let body: { document_id?: unknown; source?: unknown; text?: unknown; page_start?: unknown; page_end?: unknown; chunk_index_offset?: unknown };
   try { body = await req.json(); } catch { return json({ error: "Request body must be valid JSON" }, 400, req); }
@@ -30,7 +33,7 @@ export default async function ingestPdf(req: Request): Promise<Response> {
   const pageEnd = Number.isInteger(body.page_end) ? Number(body.page_end) : pageStart;
   const offset = Number.isInteger(body.chunk_index_offset) ? Number(body.chunk_index_offset) : 0;
   if (!text || !source || text.length > 80_000) return json({ error: "source and text are required (text max 80,000 chars)" }, 400, req);
-  const { data: existingRows, error: existingError } = await client.database
+  const { data: existingRows, error: existingError } = await client
     .from("documents")
     .select("id")
     .eq("document_id", documentId)
@@ -90,7 +93,7 @@ export default async function ingestPdf(req: Request): Promise<Response> {
     // única de cada documento durante reintentos y cargas largas.
     const pageChunkBase = pageStart !== null ? pageStart * 1000 : offset * 1000;
     const rows = chunks.map((content, index) => ({ owner_id: userId, document_id: documentId, content, source, chunk_index: pageChunkBase + index, embedding_model: "@cf/baai/bge-m3", embedding: embeddings[index], page_start: pageStart, page_end: pageEnd }));
-    const { data, error } = await client.database.from("documents").insert(rows).select("id");
+    const { data, error } = await client.from("documents").insert(rows).select("id");
     if (error) throw error;
     return json({ documentId, source, chunksInserted: data?.length ?? rows.length, pageStart, pageEnd, embeddingModel: "@cf/baai/bge-m3" }, 201, req);
   } catch (error) {

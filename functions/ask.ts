@@ -1,4 +1,10 @@
-import { createAdminClient, createClient } from "npm:@insforge/sdk";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const userClient = (token: string) => createClient(supabaseUrl, supabaseAnonKey, { global: { headers: { Authorization: `Bearer ${token}` } } });
+const adminClient = () => createClient(supabaseUrl, supabaseServiceKey);
 
 const corsHeaders = (req: Request) => ({
   "Access-Control-Allow-Origin": ["https://asistente-documental-guayas.pages.dev", "http://localhost:5174"].includes(req.headers.get("Origin") ?? "") ? req.headers.get("Origin")! : "https://asistente-documental-guayas.pages.dev",
@@ -120,21 +126,20 @@ export default async function ask(req: Request): Promise<Response> {
   const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return jsonResponse({ error: "Authentication required" }, 401);
 
-  const baseUrl = Deno.env.get("INSFORGE_BASE_URL");
+  const baseUrl = supabaseUrl;
   const aiUrl = Deno.env.get("RAG_AI_URL");
   const aiToken = Deno.env.get("RAG_AI_TOKEN");
-  if (!baseUrl) return jsonResponse({ error: "INSFORGE_BASE_URL is not configured" }, 503);
+  if (!baseUrl) return jsonResponse({ error: "SUPABASE_URL is not configured" }, 503);
   if (!aiUrl || !aiToken) return jsonResponse({ error: "Remote inference is not configured" }, 503);
 
   const internalToken = Deno.env.get("META_RAG_ACCESS_TOKEN")?.trim();
   const isInternalWebhook = Boolean(internalToken && token === internalToken);
-  const adminKey = Deno.env.get("INSFORGE_API_KEY")?.trim();
-  if (isInternalWebhook && !adminKey) return jsonResponse({ error: "INSFORGE_API_KEY is not configured" }, 503);
+  if (!supabaseUrl || !supabaseAnonKey || (isInternalWebhook && !supabaseServiceKey)) return jsonResponse({ error: "Supabase is not configured" }, 503);
   const client = isInternalWebhook
-    ? createAdminClient({ baseUrl, apiKey: adminKey! })
-    : createClient({ baseUrl, accessToken: token });
+    ? adminClient()
+    : userClient(token);
   if (!isInternalWebhook) {
-    const { data: authData, error: authError } = await client.auth.getCurrentUser();
+    const { data: authData, error: authError } = await client.auth.getUser();
     if (authError || !authData?.user?.id) return jsonResponse({ error: "Authentication required" }, 401);
   }
 
@@ -161,7 +166,7 @@ export default async function ask(req: Request): Promise<Response> {
       throw new Error("Embedding response did not contain a 1024-dimensional vector");
     }
 
-    const { data, error } = await client.database.rpc("match_documents", {
+    const { data, error } = await client.rpc("match_documents", {
       query_embedding: queryEmbedding,
       match_count: 10,
       match_threshold: 0.22,
@@ -252,7 +257,7 @@ export default async function ask(req: Request): Promise<Response> {
     const listingIntent = /\b(lista|listar|nombres|quienes|quiénes|cuantos|cuántos|candidatos|planes registrados|planes cargados)\b/i.test(normalizedQuestion)
       && !/\bpropone|propuesta|compar|diferencia|movilidad|seguridad|agua|vialidad|riego\b/i.test(normalizedQuestion);
     if (listingIntent) {
-      const { data: documentRows, error: listingError } = await client.database
+      const { data: documentRows, error: listingError } = await client
         .from("documents")
         .select("source")
         .limit(5000);
@@ -276,7 +281,7 @@ export default async function ask(req: Request): Promise<Response> {
     const candidateSource = namedCandidateSources.length === 1 ? namedCandidateSources[0] : null;
     let resolvedNamedSources = namedCandidateSources;
     if (candidateSource) {
-      const { data: candidateMatches, error: candidateMatchError } = await client.database.rpc("match_documents", {
+      const { data: candidateMatches, error: candidateMatchError } = await client.rpc("match_documents", {
         query_embedding: queryEmbedding,
         match_count: 10,
         match_threshold: 0.22,
@@ -288,7 +293,7 @@ export default async function ask(req: Request): Promise<Response> {
     }
     if (namedCandidateSources.length > 1) {
       // Resuelve la variante exacta almacenada en InsForge antes de filtrar.
-      const { data: namedRows, error: namedRowsError } = await client.database
+      const { data: namedRows, error: namedRowsError } = await client
         .from("documents")
         .select("source")
         .limit(5000);
@@ -334,7 +339,7 @@ export default async function ask(req: Request): Promise<Response> {
       .slice(0, 4);
 
     const lexicalResults = await Promise.all(terms.map(async (term) => {
-      let lexicalQuery = client.database
+      let lexicalQuery = client
         .from("documents")
         .select("id, content, source, chunk_index, page_start, page_end")
         .ilike("content", `%${term}%`);
@@ -384,7 +389,7 @@ export default async function ask(req: Request): Promise<Response> {
 
         if (terms.length > 0) {
           const orFilter = terms.map((term) => `content.ilike.%${term}%`).join(",");
-          const { data: termRows, error: termError } = await client.database
+          const { data: termRows, error: termError } = await client
             .from("documents")
             .select("id, content, source, chunk_index, page_start, page_end")
             .eq("source", source)
@@ -396,7 +401,7 @@ export default async function ask(req: Request): Promise<Response> {
         }
 
         if (!candidateRows?.length) {
-          const { data: fallbackRows, error: fallbackError } = await client.database
+          const { data: fallbackRows, error: fallbackError } = await client
             .from("documents")
             .select("id, content, source, chunk_index, page_start, page_end")
             .eq("source", source)
@@ -413,7 +418,7 @@ export default async function ask(req: Request): Promise<Response> {
       // fragmentos, aunque el top global del vector favorezca a otro candidato.
       const balancedMatches = await Promise.all(resolvedNamedSources.map(async (source) => {
         const current = matches.filter((match) => sourceKey(match.source) === sourceKey(source));
-        const { data: sourceRows, error: sourceError } = await client.database
+        const { data: sourceRows, error: sourceError } = await client
           .from("documents")
           .select("id, content, source, chunk_index, page_start, page_end")
           .eq("source", source)
@@ -430,7 +435,7 @@ export default async function ask(req: Request): Promise<Response> {
     }
 
     if (candidateSource && matches.length === 0) {
-      const { data: candidateRows, error: candidateError } = await client.database
+      const { data: candidateRows, error: candidateError } = await client
         .from("documents")
         .select("id, content, source, chunk_index, page_start, page_end")
         .eq("source", candidateSource)
@@ -444,7 +449,7 @@ export default async function ask(req: Request): Promise<Response> {
     // ranking vectorial suele concentrar los resultados en pocos candidatos;
     // por eso añadimos el mejor fragmento temático disponible de cada plan.
     if (globalQuestion && namedCandidateSources.length === 0 && terms.length > 0) {
-      const { data: globalRows, error: globalRowsError } = await client.database
+      const { data: globalRows, error: globalRowsError } = await client
         .from("documents")
         .select("id, content, source, chunk_index, page_start, page_end")
         .limit(5000);

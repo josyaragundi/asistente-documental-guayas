@@ -1,4 +1,4 @@
-import { createClient } from "npm:@insforge/sdk";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = (req: Request) => ({ "Access-Control-Allow-Origin": ["https://asistente-documental-guayas.pages.dev", "http://localhost:5174"].includes(req.headers.get("Origin") ?? "") ? req.headers.get("Origin")! : "https://asistente-documental-guayas.pages.dev", "Vary": "Origin", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Content-Type": "application/json; charset=utf-8" });
 const response = (body: unknown, status = 200, req?: Request) => new Response(JSON.stringify(body), { status, headers: cors(req ?? new Request("https://localhost")) });
@@ -7,12 +7,12 @@ export default async function ocrPage(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return response({ error: "Method not allowed" }, 405, req);
   const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const baseUrl = Deno.env.get("INSFORGE_BASE_URL");
+  const baseUrl = Deno.env.get("SUPABASE_URL");
   if (!token || !baseUrl) return response({ error: "Authentication is required" }, 401, req);
   const ocrApiKey = Deno.env.get("OCR_SPACE_API_KEY")?.trim();
   if (!ocrApiKey) return response({ error: "OCR service is not configured" }, 503, req);
-  const client = createClient({ baseUrl, accessToken: token });
-  const { data: auth } = await client.auth.getCurrentUser();
+  const client = createClient(baseUrl!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: `Bearer ${token}` } } });
+  const { data: auth } = await client.auth.getUser();
   if (!auth?.user?.id) return response({ error: "Authentication required" }, 401, req);
   let form: FormData;
   try { form = await req.formData(); } catch { return response({ error: "Invalid multipart form" }, 400, req); }
