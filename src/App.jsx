@@ -504,7 +504,7 @@ export default function App() {
             for (let attempt = 0; attempt < 3; attempt += 1) {
               const token = await insforge.auth.getAccessToken();
               const { data, error } = await withTimeout(
-                fetch("/api/ocr-page", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: ocrForm }).then(async (response) => ({ data: await response.json(), error: response.ok ? null : new Error(`OCR proxy HTTP ${response.status}`) })),
+              fetch("/api/ocr-page", { method: "POST", headers: { Authorization: `Bearer ${token}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "" }, body: ocrForm }).then(async (response) => { const data = await response.json().catch(() => ({})); return { data, error: response.ok ? null : new Error(data?.detail || data?.error || `OCR proxy HTTP ${response.status}`) }; }),
                 20_000,
                 "No se pudo crear el trabajo OCR",
               );
@@ -512,7 +512,7 @@ export default function App() {
                 for (let poll = 0; poll < 120; poll += 1) {
                   await new Promise((resolve) => setTimeout(resolve, 2500));
                   const token = await insforge.auth.getAccessToken();
-                  const statusResult = await fetch("/api/ocr-page", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ job_id: data.jobId }) }).then(async (response) => ({ data: await response.json(), error: response.ok ? null : new Error(`OCR status HTTP ${response.status}`) }));
+                  const statusResult = await fetch("/api/ocr-page", { method: "POST", headers: { Authorization: `Bearer ${token}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY || "", "Content-Type": "application/json" }, body: JSON.stringify({ job_id: data.jobId }) }).then(async (response) => { const data = await response.json().catch(() => ({})); return { data, error: response.ok ? null : new Error(data?.detail || data?.error || `OCR status HTTP ${response.status}`) }; });
                   if (statusResult.error) throw statusResult.error;
                   if (statusResult.data?.status === "completed") return statusResult.data.text || "";
                   if (statusResult.data?.status === "failed") throw new Error(statusResult.data.error || "OCR cloud failed");
