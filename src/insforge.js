@@ -8,6 +8,7 @@ function createAuthAdapter(client) {
       const result = await client.auth.getUser();
       return { data: { user: result.data?.user ?? null }, error: result.error };
     },
+    getAccessToken: async () => (await client.auth.getSession()).data?.session?.access_token ?? "",
     signInWithPassword: (credentials) => client.auth.signInWithPassword(credentials),
     signOut: () => client.auth.signOut(),
     onAuthStateChange: (callback) => client.auth.onAuthStateChange(callback),

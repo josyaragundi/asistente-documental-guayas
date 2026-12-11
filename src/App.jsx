@@ -502,15 +502,17 @@ export default function App() {
             // El proxy tiene un margen de 55 s; el cliente debe esperar un
             // poco más para no cancelar una petición que sigue trabajando.
             for (let attempt = 0; attempt < 3; attempt += 1) {
+              const token = await insforge.auth.getAccessToken();
               const { data, error } = await withTimeout(
-                insforge.functions.invoke("ocr-page", { body: ocrForm }),
+                fetch("/api/ocr-page", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: ocrForm }).then(async (response) => ({ data: await response.json(), error: response.ok ? null : new Error(`OCR proxy HTTP ${response.status}`) })),
                 20_000,
                 "No se pudo crear el trabajo OCR",
               );
               if (!error && data?.jobId) {
                 for (let poll = 0; poll < 120; poll += 1) {
                   await new Promise((resolve) => setTimeout(resolve, 2500));
-                  const statusResult = await insforge.functions.invoke("ocr-page", { body: { job_id: data.jobId } });
+                  const token = await insforge.auth.getAccessToken();
+                  const statusResult = await fetch("/api/ocr-page", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ job_id: data.jobId }) }).then(async (response) => ({ data: await response.json(), error: response.ok ? null : new Error(`OCR status HTTP ${response.status}`) }));
                   if (statusResult.error) throw statusResult.error;
                   if (statusResult.data?.status === "completed") return statusResult.data.text || "";
                   if (statusResult.data?.status === "failed") throw new Error(statusResult.data.error || "OCR cloud failed");
