@@ -27,10 +27,15 @@ function createAuthAdapter(client) {
         error: result.error,
       };
     },
-    signInWithOAuth: (provider, options) => client.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: options?.redirectTo, queryParams: options?.additionalParams },
-    }),
+    signInWithOAuth: async (provider, options) => {
+      const result = await client.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: options?.redirectTo, queryParams: options?.additionalParams },
+      });
+      if (result.error) return result;
+      if (result.data?.url) window.location.assign(result.data.url);
+      return result;
+    },
     sendResetPasswordEmail: ({ email, redirectTo }) => client.auth.resetPasswordForEmail(email, { redirectTo }),
     exchangeResetPasswordToken: async ({ email, code }) => {
       const result = await client.auth.verifyOtp({ email, token: code, type: "recovery" });
