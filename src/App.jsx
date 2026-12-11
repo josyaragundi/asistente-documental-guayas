@@ -504,10 +504,21 @@ export default function App() {
             for (let attempt = 0; attempt < 3; attempt += 1) {
               const { data, error } = await withTimeout(
                 insforge.functions.invoke("ocr-page", { body: ocrForm }),
-                58_000,
-                "OCR request timed out",
+                20_000,
+                "No se pudo crear el trabajo OCR",
               );
-              if (!error) return data?.text || "";
+              if (!error && data?.jobId) {
+                for (let poll = 0; poll < 120; poll += 1) {
+                  await new Promise((resolve) => setTimeout(resolve, 2500));
+                  const statusResult = await insforge.functions.invoke("ocr-page", { body: { job_id: data.jobId } });
+                  if (statusResult.error) throw statusResult.error;
+                  if (statusResult.data?.status === "completed") return statusResult.data.text || "";
+                  if (statusResult.data?.status === "failed") throw new Error(statusResult.data.error || "OCR cloud failed");
+                  setNotice(`OCR cloud procesando ${file.name}: página ${pageNum}…`);
+                }
+                throw new Error("El trabajo OCR cloud excedió el tiempo máximo permitido");
+              }
+              if (!error && data?.text != null) return data.text;
               lastError = error;
               const status = Number(error?.statusCode ?? error?.status ?? error?.code);
               if (status === 401) await insforge.auth.getCurrentUser();

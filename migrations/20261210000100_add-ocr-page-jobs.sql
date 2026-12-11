@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS public.ocr_page_jobs (
   source text NOT NULL,
   page_number integer NOT NULL CHECK (page_number > 0),
   image_key text NOT NULL,
+  image_base64 text,
   status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','processing','completed','failed')),
   text text,
   error text,
