@@ -499,7 +499,11 @@ export default function App() {
             ocrForm.append("file", image, `${file.name}-page-${pageNum}.jpg`);
             let lastError;
             for (let attempt = 0; attempt < 5; attempt += 1) {
-              const { data, error } = await insforge.functions.invoke("ocr-page", { body: ocrForm });
+              const { data, error } = await withTimeout(
+                insforge.functions.invoke("ocr-page", { body: ocrForm }),
+                28_000,
+                "OCR request timed out",
+              );
               if (!error) return data?.text || "";
               lastError = error;
               const status = Number(error?.statusCode ?? error?.status ?? error?.code);
@@ -517,10 +521,14 @@ export default function App() {
           const page = extractedPages[pageIndex];
           let lastError;
           for (let attempt = 0; attempt < 3; attempt += 1) {
-            const { data, error } = await insforge.functions.invoke("ingest-pdf", { body: {
-              document_id: documentId, source: file.name, text: page.text,
-              page_start: page.pageStart, page_end: page.pageEnd, chunk_index_offset: pageIndex,
-            } });
+            const { data, error } = await withTimeout(
+              insforge.functions.invoke("ingest-pdf", { body: {
+                document_id: documentId, source: file.name, text: page.text,
+                page_start: page.pageStart, page_end: page.pageEnd, chunk_index_offset: pageIndex,
+              } }),
+              28_000,
+              "Ingest request timed out",
+            );
             if (!error) {
               chunks += Number(data?.chunksInserted) || 0;
               lastError = null;
