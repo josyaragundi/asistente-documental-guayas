@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MenuIcon, PlusIcon } from "./icons.jsx";
+import { getUserDisplayName } from "./userDisplayName.js";
 
 export default function Sidebar({
   chats,
@@ -18,7 +19,7 @@ export default function Sidebar({
   const [profileOpen, setProfileOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const displayName = user?.profile?.name || user?.name || user?.email?.split("@")[0] || "Cuenta";
+  const displayName = getUserDisplayName(user);
   const initial = displayName.trim().charAt(0).toLocaleUpperCase("es") || "?";
   return (
     <aside className={`sidebar${open ? " open" : ""}`}>
@@ -57,7 +58,7 @@ export default function Sidebar({
         <button className={`profile${profileOpen ? " active" : ""}`} type="button" onClick={() => setProfileOpen((open) => !open)} title="Abrir perfil">
           <span className="avatar">{initial}</span>
           <span className="profile-meta">
-            <strong>{user?.profile?.name || user?.email || "Cuenta"}</strong>
+            <strong>{displayName}</strong>
             <small>{isAdmin ? "Administradora" : "Cuenta"}</small>
           </span>
         </button>

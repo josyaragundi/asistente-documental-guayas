@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MenuIcon, PlusIcon, SendIcon } from "./icons.jsx";
+import { getUserDisplayName } from "./userDisplayName.js";
 
 function renderInlineMarkdown(value) {
   const parts = String(value || "").split(/(\*\*[^*]+\*\*|__[^_]+__)/g);
@@ -68,7 +69,7 @@ export default function ChatMain({
   onLoadOlderMessages,
   onOpenSidebar,
 }) {
-  const displayName = user?.profile?.name || user?.name || user?.email?.split("@")[0] || "";
+  const displayName = getUserDisplayName(user);
   const initial = displayName.trim().charAt(0).toLocaleUpperCase("es") || "?";
   const threadRef = useRef(null);
   const textareaRef = useRef(null);
