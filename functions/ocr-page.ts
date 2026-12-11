@@ -28,7 +28,10 @@ export default async function ocrPage(req: Request): Promise<Response> {
   upstream.append("isOverlayRequired", "false");
   upstream.append("isCreateSearchablePdf", "false");
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort("OCR timeout"), 25_000);
+  // La cola gratuita de OCR.space puede tardar más con páginas escaneadas,
+  // tablas o documentos rotados. El cliente espera 58 s; dejamos margen para
+  // que la función devuelva una respuesta JSON en vez de cortar prematuramente.
+  const timer = setTimeout(() => controller.abort("OCR timeout"), 55_000);
   try {
     const resultResponse = await fetch("https://api.ocr.space/parse/image", { method: "POST", body: upstream, signal: controller.signal });
     const result = await resultResponse.json().catch(() => ({}));

@@ -498,20 +498,23 @@ export default function App() {
             const ocrForm = new FormData();
             ocrForm.append("file", image, `${file.name}-page-${pageNum}.jpg`);
             let lastError;
-            for (let attempt = 0; attempt < 5; attempt += 1) {
+            // OCR.space puede tardar más en páginas escaneadas o con tablas.
+            // El proxy tiene un margen de 55 s; el cliente debe esperar un
+            // poco más para no cancelar una petición que sigue trabajando.
+            for (let attempt = 0; attempt < 3; attempt += 1) {
               const { data, error } = await withTimeout(
                 insforge.functions.invoke("ocr-page", { body: ocrForm }),
-                28_000,
+                58_000,
                 "OCR request timed out",
               );
               if (!error) return data?.text || "";
               lastError = error;
               const status = Number(error?.statusCode ?? error?.status ?? error?.code);
               if (status === 401) await insforge.auth.getCurrentUser();
-              if (attempt < 4) {
+              if (attempt < 2) {
                 const retryNumber = attempt + 2;
-                setNotice(`Reintentando OCR de ${file.name}: página ${pageNum} (${retryNumber}/5)…`);
-                await new Promise((resolve) => setTimeout(resolve, 4000 * retryNumber));
+                setNotice(`Reintentando OCR de ${file.name}: página ${pageNum} (${retryNumber}/3)…`);
+                await new Promise((resolve) => setTimeout(resolve, 2500 * retryNumber));
               }
             }
             throw lastError || new Error(`No se pudo leer la página ${pageNum} con OCR`);
